@@ -6,7 +6,9 @@ App pessoal para aprender cibersegurança e hacking ético do zero, uma cabaninh
 - `js/app.js`: telas. `js/arte.js`: desenhos. `js/estado.js`: progresso e aprendizado espaçado (1, 3, 7, 15 e 30 dias).
 - `js/nuvem.js`: login e sincronização (Supabase, tabela `brechinha_progress`, em que cada conta só lê e grava a própria linha).
 - Sem entrar na conta, o app mostra só a tela de entrada. Sair envia tudo para a nuvem e apaga do aparelho só as chaves `brechinha.*`.
-- `js/ia.js`: Gemini. A chave fica só no aparelho, nunca neste repositório.
+- `js/ia.js`: Gemini. A chave nunca fica neste repositório.
+- `js/cofre.js`: criptografa a chave do Gemini com um segredo que nasce da senha da conta. Na nuvem e no aparelho só há o texto criptografado.
+- `js/moldura.js`: não deixa o app abrir dentro de outro site.
 - A proteção da página (CSP) fica em `index.html`: endereço novo precisa entrar lá.
 - `sw.js`: funcionamento sem internet. Só mexe em caches que começam com `brechinha-`.
 

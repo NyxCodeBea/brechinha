@@ -1,5 +1,6 @@
 // Conta e sincronização (Supabase). A chave abaixo é PÚBLICA e pode ficar no código:
 // quem protege os dados é a regra do banco, em que cada conta só lê e grava a própria linha.
+import * as cofre from './cofre.js';
 import { E, trocar, juntar, aoSalvar, dia, limpar, dono, donoMudou, virarDono } from './estado.js';
 const URL_ = 'https://hxskchxnljvkictkpgih.supabase.co';
 const PUB = 'sb_publishable_kW43IRyYvWK1XbEkf2377Q_8sEGq1aX';
@@ -30,25 +31,34 @@ async function ficha() {
   throw new Error('nuvem ' + r.status);
 }
 export async function entrar(email, senha) {
+  if (rodando) await rodando;
   let r;
   try { r = await pedir('/auth/v1/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email: email.trim(), password: senha }) }); }
-  catch { throw new Error('Sem internet agora. Tente de novo.'); }
+  catch { throw new Error('Sem internet agora. Veja a conexão e tente de novo.'); }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) {
     const m = String(j.msg || j.error_description || j.message || '').toLowerCase();
-    throw new Error(m.includes('invalid login') ? 'E-mail ou senha errados.' : m.includes('not confirmed') ? 'Falta confirmar o e-mail na sua caixa de entrada.' : r.status === 429 ? 'Muitas tentativas. Espere alguns minutos.' : 'Não deu certo agora. Tente de novo.');
+    throw new Error(m.includes('invalid login') ? 'E-mail ou senha errados. Confira e tente de novo.' : m.includes('not confirmed') ? 'Falta confirmar o e-mail. Abra a mensagem que chegou na sua caixa de entrada.' : r.status === 429 ? 'Muitas tentativas. Espere alguns minutos.' : 'A conta não respondeu agora. Espere um minuto e tente de novo.');
   }
   // Conta diferente da que usou este aparelho: apaga o que ficou, para uma pessoa nunca ver nem herdar nada da outra.
-  const id = j.user?.id || '';
-  if (dono() && dono() !== id) { limpar(); mudou = 0; sess = null; }
+  const id = j.user?.id; if (!id) throw new Error('A conta não respondeu agora. Espere um minuto e tente de novo.');
+  if (dono() && dono() !== id) { limpar(); await cofre.esvaziar(); mudou = 0; sess = null; }
   virarDono(id); abrirSessao(j); await sincronizar();
+  try { await cofre.destrancar(senha, id); } catch {} // sem o cofre, o resto do app funciona igual
+  if (mudou) await sincronizar(); // a chave criptografada sobe já
 }
-// Sair de verdade: primeiro garante que tudo subiu, depois apaga o progresso e a chave deste aparelho.
+// Pede a senha de novo para abrir ou criar o cofre neste aparelho.
+export async function confirmar(senha) {
+  try { await entrar(sess.email, senha); } catch (e) { throw /errados/.test(e.message) ? new Error('Essa não é a senha da conta. Confira e tente de novo.') : e; }
+  if (!cofre.aberto()) throw new Error('Não consegui proteger a chave neste aparelho. Feche o app, abra de novo e tente outra vez.');
+}
+// Sair: primeiro garante que tudo subiu, depois apaga tudo deste aparelho. Ao entrar de novo, tudo volta da nuvem.
 export async function sair() {
   clearTimeout(relogio); if (rodando) await rodando; await sincronizar(); clearTimeout(relogio);
   if (!sess) throw new Error('Entre de novo na sua conta.'); // acesso venceu: trava, mas não apaga nada
   if (aviso || mudou) throw new Error('Preciso de internet para guardar tudo antes de sair. Tente de novo daqui a pouco.');
-  const a = sess.a; sess = null; guardar(); limpar();
+  if (cofre.situacao() === 'solta') throw new Error('Falta proteger a sua chave do Gemini. Escreva a senha da conta e tente de novo.');
+  const a = sess.a; sess = null; guardar(); limpar(); await cofre.esvaziar();
   pedir('/auth/v1/logout?scope=local', { method: 'POST', headers: { Authorization: 'Bearer ' + a } }).catch(() => {});
 }
 // A senha é a mesma do Traço, e é lá que a senha nova é criada.
@@ -70,7 +80,7 @@ export function sincronizar() {
       if (r.status === 401 && sess) { sess.exp = 0; a = await ficha(); r = await buscar(); } // acesso cancelado antes da hora: tenta renovar; se não der, trava
       if (!r.ok) throw new Error('busca ' + r.status);
       const la = (await r.json())[0]?.data;
-      if (la) { const antes = JSON.stringify(E()), junto = juntar(E(), la); novo = JSON.stringify(junto) !== antes; if (novo) trocar(junto); }
+      if (la) { const antes = JSON.stringify(E()), junto = juntar(E(), la); novo = JSON.stringify(junto) !== antes; if (novo) { trocar(junto); await cofre.carregar(); } }
       const v = mudou;
       if (sess) { await enviar(a); if (v === mudou) mudou = 0; sess.ult = Date.now(); guardar(); }
       aviso = '';

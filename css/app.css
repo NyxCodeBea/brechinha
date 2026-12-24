@@ -42,3 +42,4 @@ svg{display:block}
 #folha:not(:empty){position:fixed;inset:0;z-index:9;background:#152a3899;display:flex;align-items:flex-end;justify-content:center}.fl{width:100%;max-width:460px;max-height:86dvh;overflow-y:auto;background:var(--creme);border-radius:28px 28px 0 0;padding:24px 18px calc(22px + env(safe-area-inset-bottom,0px));display:grid;gap:14px}
 @media(max-width:350px){.rola{padding-left:14px;padding-right:14px}.masc{width:74px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.guia{list-style:none;margin:0;padding:0;display:grid;gap:12px}.guia li{display:flex;gap:12px}.guia i{flex:none;width:32px;height:32px;border-radius:50%;background:#f7dfc6;font-style:normal;font-weight:600;line-height:32px;text-align:center}.guia b,.guia span{display:block}.guia span{color:var(--mut)}.elo{display:flex;align-items:center;justify-content:center;text-decoration:none;color:#fff}

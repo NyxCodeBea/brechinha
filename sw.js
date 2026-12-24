@@ -1,6 +1,6 @@
 // Os apps pessoais moram no mesmo endereço: aqui só se mexe nos caches que começam com "brechinha-".
-const VERSAO = 'brechinha-v1';
-const BASE = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', ...['app', 'aulas', 'arte', 'estado', 'nuvem', 'ia'].map(f => `js/${f}.js`), 'icons/icone-180.png', 'icons/icone-192.png', ...[400, 500, 600].map(w => `fonts/outfit-${w}.woff2`)];
+const VERSAO = 'brechinha-v2';
+const BASE = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', ...['moldura', 'app', 'cofre', 'aulas', 'arte', 'estado', 'nuvem', 'ia'].map(f => `js/${f}.js`), 'icons/icone-180.png', 'icons/icone-192.png', ...[400, 500, 600].map(w => `fonts/outfit-${w}.woff2`)];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(VERSAO).then(c => c.addAll(BASE.map(u => new Request(u, { cache: 'reload' }))))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('brechinha-') && k !== VERSAO).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

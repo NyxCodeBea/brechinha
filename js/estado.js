@@ -1,6 +1,6 @@
 // Progresso: guardado na hora no aparelho e, com login, também na nuvem (nuvem.js).
 const K = 'brechinha.v1';
-const vazio = () => ({ v: 1, nome: '', tsNome: 0, feitas: {}, dias: {}, rev: {}, explica: {}, passo: null, tsPasso: 0 });
+const vazio = () => ({ v: 1, nome: '', tsNome: 0, feitas: {}, dias: {}, rev: {}, explica: {}, chave: '', tsChave: 0, passo: null, tsPasso: 0 });
 let st = vazio();
 try { const s = JSON.parse(localStorage.getItem(K)); if (s && s.v === 1) st = { ...vazio(), ...s }; } catch {}
 const ouvintes = [];
@@ -44,7 +44,7 @@ export function juntar(a, b) {
   o.dias = { ...b.dias }; for (const k in a.dias) o.dias[k] = Math.max(a.dias[k], o.dias[k] || 0);
   for (const c of ['rev', 'explica']) { o[c] = { ...b[c] }; for (const k in a[c]) { const x = a[c][k], y = o[c][k]; o[c][k] = !y || (x.ts || 0) >= (y.ts || 0) ? x : y; } }
   const recente = (campo, ts) => { const s = (b[ts] || 0) > (a[ts] || 0) ? b : a; o[campo] = s[campo]; o[ts] = s[ts]; };
-  recente('nome', 'tsNome'); recente('passo', 'tsPasso');
+  recente('nome', 'tsNome'); recente('passo', 'tsPasso'); recente('chave', 'tsChave');
   if (o.passo && o.feitas[o.passo.fase] && !o.passo.denovo) o.passo = null;
   return o;
 }
